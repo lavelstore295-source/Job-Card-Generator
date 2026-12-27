@@ -9,7 +9,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aurum Jewels — Job Card Generator</title>
+  <title>Aurum Jewels — Job Card Generator · Original Ratio</title>
   <meta name="author" content="Asik" />
   <meta name="copyright" content="© 2026 Asik. All rights reserved." />
   <meta name="description" content="Batch A4 Job Card Generator for FC and BC WhatsApp orders with multi-photo support. Created by Asik." />
@@ -559,7 +559,7 @@ kbd {
   display: block;
   width: 100%;
   height: 58px;
-  object-fit: cover;
+  object-fit: contain;
   background: #fff;
 }
 .thumb-label {
@@ -1378,7 +1378,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .job-card .jc-photo-frame .jc-photo-box {inset:5.5mm}
 .job-card .corner,.job-card .corner svg {width:12mm;height:12mm}
 
-.job-card .jc-photo-box > img {width:100%;height:100%;object-fit:fill;object-position:center}
+
+.job-card .jc-photo-box > img {object-fit:contain!important;object-position:center;max-width:100%;max-height:100%}
+@supports (width:1cqw) {
+ .jc-photo-box { container-type:size }
+ .job-card .jc-photo-box > img[data-natural] {
+   width:min(100cqw,calc(100cqh * var(--image-ratio)))!important;
+   height:auto!important;
+   aspect-ratio:auto;
+ }
+}
+#editorPhotoImg{object-fit:contain!important}
+
 </style>
   <!-- Direct PDF download libraries (falls back cleanly to browser Print-to-PDF when offline) -->
   <script>
@@ -2849,6 +2860,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         img.onload = () => {
           let w = img.naturalWidth, h = img.naturalHeight;
           const maxSide = Math.max(w, h);
+          if (maxSide <= MAX_PHOTO_PX && blob.size <= 350000 &&
+              ['image/jpeg','image/png','image/webp'].includes(blob.type)) {
+            resolve(reader.result);
+            return;
+          }
           if (maxSide > MAX_PHOTO_PX) {
             const ratio = MAX_PHOTO_PX / maxSide;
             w = Math.round(w * ratio);
@@ -3063,6 +3079,14 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
 
 
+  // Keep the image element itself proportional in both normal and scaled layouts.
+  document.addEventListener('load', e => {
+    const photo=e.target;
+    if(!photo.matches?.('.jc-photo-box img') || !photo.naturalHeight) return;
+    photo.style.setProperty('--image-ratio',String(photo.naturalWidth/photo.naturalHeight));
+    photo.dataset.natural='1';
+  },true);
+
   function fitPreview() {
     const stage = $('#previewStage');
     const first = stage.querySelector('.a4-sheet');
@@ -3145,14 +3169,32 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; })
         ));
 
-        // Render the complete image at the fixed frame dimensions.
+        // Render the form separately, then place the full source at a single uniform scale.
+        const photos=Array.from(sheets[i].querySelectorAll('.jc-photo-box img'));
+        const frames=[];
         const canvas = await window.html2canvas(sheets[i], {
-          scale: 2, useCORS: true, scrollX: 0, scrollY: 0,
-          backgroundColor: '#ffffff', logging: false,
-          onclone(doc, sheet) {
-            sheet.style.transform = 'none';
-            sheet.parentElement.style.cssText = 'width:210mm;height:297mm;overflow:visible';
+          scale:2, useCORS:true, scrollX:0, scrollY:0, backgroundColor:'#fff', logging:false,
+          onclone(doc,sheet){
+            sheet.style.transform='none';
+            sheet.parentElement.style.cssText='width:210mm;height:297mm;overflow:visible';
+            const page=sheet.getBoundingClientRect();
+            sheet.querySelectorAll('.jc-photo-box img').forEach(img=>{
+              const box=img.parentElement.getBoundingClientRect();
+              frames.push([(box.left-page.left)/page.width,(box.top-page.top)/page.height,
+                box.width/page.width,box.height/page.height]);
+              img.style.visibility='hidden';
+            });
           }
+        });
+        const ctx=canvas.getContext('2d');
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.imageSmoothingQuality='high';
+        photos.forEach((img,k)=>{
+          const [x,y,w,h]=frames[k];
+          const scale=Math.min(w*210/img.naturalWidth,h*297/img.naturalHeight);
+          const dw=img.naturalWidth*scale/210, dh=img.naturalHeight*scale/297;
+          ctx.drawImage(img,(x+(w-dw)/2)*canvas.width,(y+(h-dh)/2)*canvas.height,
+                        dw*canvas.width,dh*canvas.height);
         });
         if (i > 0) pdf.addPage('a4', 'portrait');
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
