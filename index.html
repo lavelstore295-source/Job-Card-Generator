@@ -707,7 +707,7 @@ kbd {
    PHYSICAL A4 JOB CARD — SAFE PRINT MARGINS + BIG PHOTO
    A4 = 210mm x 297mm | Padding = 8mm top/bottom, 12mm left/right
    Inner Card = 186mm x 281mm (safe for office printers with edge shift)
-   Page 1: Header (~13.5mm) + Details (~17mm) + Photo (~198mm) + Dept (~51.8mm)
+   Page 1: Order header, details and full remaining photo area.
    Page 2+: Mini Bar (10.5mm) + Bordered Full Photo (~270mm)
    ========================================================= */
 
@@ -940,49 +940,6 @@ kbd {
   z-index: 2;
 }
 
-/* 4. Upgraded Crisp, Legible & Writable Coral-Pink Department Table (Flush at bottom!) */
-.jc-dept-table {
-  flex: 0 0 auto;
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  margin: 0;
-  border-top: 1.2pt solid #111111;
-}
-.jc-dept-table th, .jc-dept-table td {
-  border-right: 0.8pt solid #1f2937;
-  border-bottom: 0.8pt solid #1f2937;
-  text-align: center;
-  vertical-align: middle;
-  padding: 0 1.4mm;
-}
-.jc-dept-table th:last-child, .jc-dept-table td:last-child { border-right: 0; }
-.jc-dept-table tbody tr:last-child td { border-bottom: 0; }
-
-.jc-dept-table thead th {
-  background: #e99998 !important; /* Original coral-pink header */
-  color: #111111;
-  font-weight: 800;
-  font-size: 7.8pt;
-  letter-spacing: 0.15px;
-  height: 7.2mm;
-  white-space: nowrap;
-  border-bottom: 1.05pt solid #111111;
-}
-.jc-dept-table tbody td {
-  background: #ffffff;
-  color: #111111;
-  font-size: 8pt;
-  height: 7.4mm;
-}
-.jc-dept-table tbody td.dept-name {
-  background: #fdf2f2 !important;
-  font-weight: 700;
-  font-size: 8pt;
-  letter-spacing: 0.1px;
-  color: #111111;
-}
-
 /* 5. Continuation Extra-Photo Page (Page 2, 3, ... with Outer Border) */
 .jc-cont-card {
   display: block;
@@ -1186,8 +1143,6 @@ kbd {
     print-color-adjust: exact !important;
   }
   .a4-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
-  .jc-dept-table thead th,
-  .jc-dept-table tbody td.dept-name,
   .jc-logo-box,
   .jc-type-box,
   .jc-details th,
@@ -1239,15 +1194,11 @@ kbd {
 .jc-meta-box{background:transparent!important;width:49mm}
 .jc-meta-tbl td.mval,.jc-meta-tbl td.mlbl{color:var(--heading);padding:4px 1px!important}
 .jc-meta-tbl td.mlbl{font-size:9px;letter-spacing:.6px}
-.jc-details :is(th,td),.jc-dept-table :is(th,td){border-color:var(--line)}
+.jc-details :is(th,td){border-color:var(--line)}
 .jc-details th,.jc-details td{padding:5px 9px}.jc-details th{height:8mm;letter-spacing:1px;color:var(--sub);background:var(--paper)!important;font-size:9px;border-bottom:0}
 .jc-details td{font-size:13px;height:9mm;color:var(--ink)}
 .jc-details td.remarks-cell,.jc-details td.note-cell{height:9mm;background:white!important}
 .cell-inline-lbl{color:var(--sub);font-size:9px;letter-spacing:1px}
-.jc-dept-table{border-top:2px solid var(--metal)}
-.jc-dept-table thead th{height:9mm;background:var(--ink)!important;color:var(--heading);border-color:var(--metal);font-size:11px;letter-spacing:.35px}
-.jc-dept-table tbody td{height:8mm}
-.jc-dept-table tbody td.dept-name{background:var(--paper)!important;color:var(--ink);font-size:11.5px}
 
 .jc-photo-empty{color:var(--sub);font:600 10px Arial;letter-spacing:2px;line-height:2.3}
 .jc-photo-empty span{letter-spacing:.5px;color:#645f59}
@@ -2106,15 +2057,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   const INITIAL_BLANK_ROWS = 15;
   const COLS = 8; // 0:OrderNo, 1:Date, 2:Customer, 3:Purity, 4:Item, 5:Spec, 6:Qty, 7:Remarks
 
-  const DEPARTMENTS = [
-    'Melting',
-    'Ball Making',
-    'Ball Cutting',
-    'Assembly',
-    'Polish',
-    'QC'
-  ];
-
   const state = {
     activeTab: 'sheet',
     mode: 'FC',              // 'FC' (Dokiya WhatsApp) | 'BC' (BC WhatsApp)
@@ -2962,18 +2904,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       ? `<img src="${photos[0]}" alt="${esc(o.orderNo)} - Photo 1" />`
       : `<div class="jc-photo-empty"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="82" height="82" viewBox="0 0 100 100" stroke="#b28a41" stroke-width="1.4" fill="none"><path d="M12 34L30 14H70L88 34L50 78Z M12 34H88 M30 14L38 34L50 78L62 34L70 14M38 34L50 14L62 34"/></svg>NO PHOTO ATTACHED<br><span style="font-size:7pt;font-weight:400;">Order: ${esc(o.orderNo)}</span></div>`;
 
-    const deptRowsHtml = DEPARTMENTS.map(dept => `
-      <tr>
-        <td></td>
-        <td class="dept-name">${dept}</td>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td></td>
-      </tr>
-    `).join('');
-
     return `
       <div class="job-card" data-order="${esc(o.orderNo)}">
         <!-- 1. Header Table (Logo + FC/BC Type + Order Meta) -->
@@ -3030,23 +2960,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           ${royalCorners}<div class="jc-photo-box">${photoHtml}</div>
         </div>
 
-        <!-- 4. Crisp & Legible Department Tracking Table -->
-        <table class="jc-dept-table">
-          <thead>
-            <tr>
-              <th style="width:11%;">Date</th>
-              <th style="width:17%;">Department</th>
-              <th style="width:10%;">Loss</th>
-              <th style="width:10%;">Scrap</th>
-              <th style="width:15%;">Finishing Wt</th>
-              <th style="width:16%;">Finishing Date</th>
-              <th style="width:21%;">Sign</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${deptRowsHtml}
-          </tbody>
-        </table>
       </div>
     `;
   }
